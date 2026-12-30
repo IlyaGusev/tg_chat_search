@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 import numpy as np
+from numpy.typing import NDArray
 
 from chat_search.embedder import Embedder
 
@@ -20,8 +21,7 @@ class EmbeddingSearcher:
     ) -> None:
         self.embedder = Embedder(*args, **kwargs)
 
-        with open(embeddings_file, "rb") as f:
-            self.embeddings = np.load(f)["embeddings"]
+        self.embeddings: NDArray[np.float32] = np.load(embeddings_file, mmap_mode="r")
 
         self.embeddings_data = []
         with open(metadata_file, "r", encoding="utf-8") as f:
@@ -37,15 +37,14 @@ class EmbeddingSearcher:
             [0.85 + 0.15 * min(len(thread["text"]), 300) / 300 for thread in self.embeddings_data]
         )
 
-    async def get_query_embedding(self, query: str) -> List[float]:
+    async def get_query_embedding(self, query: str) -> NDArray[np.float32]:
         embeddings = await self.embedder.embed([query])
-        return embeddings[0]
+        query_embedding: NDArray[np.float32] = embeddings[0]
+        return query_embedding
 
     async def find_similar(self, query: str, top_k: int = 5) -> List[Dict[str, Any]]:
         query_embedding = await self.get_query_embedding(query)
-        similarities = np.dot(self.embeddings, query_embedding) / (
-            np.linalg.norm(self.embeddings, axis=1) * np.linalg.norm(query_embedding)
-        )
+        similarities = np.dot(self.embeddings, query_embedding)
 
         similarities = np.multiply(similarities, self.time_penalties)
         similarities = np.multiply(similarities, self.length_penalties)

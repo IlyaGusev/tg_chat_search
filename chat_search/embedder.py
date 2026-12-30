@@ -1,7 +1,8 @@
 import os
-from typing import Any, Generator, List, Optional, cast
+from typing import Any, Generator, List, Optional
 
 import numpy as np
+from numpy.typing import NDArray
 from openai import AsyncOpenAI
 
 DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
@@ -45,8 +46,8 @@ class Embedder:
     async def embed(
         self,
         texts: List[str],
-    ) -> List[List[float]]:
-        embeddings = np.zeros((len(texts), self.embedding_dim))
+    ) -> NDArray[np.float32]:
+        embeddings = np.zeros((len(texts), self.embedding_dim), dtype=np.float32)
         current_index = 0
         for batch in gen_batch(texts, self.batch_size):
             for retry_index in range(self.num_retries):
@@ -67,4 +68,5 @@ class Embedder:
                 assert len(embedding.embedding) == self.embedding_dim
                 embeddings[current_index + i] = embedding.embedding
             current_index += self.batch_size
-        return cast(List[List[float]], embeddings)
+        unit_embeddings: NDArray[np.float32] = embeddings / np.linalg.norm(embeddings, axis=1, keepdims=True)
+        return unit_embeddings

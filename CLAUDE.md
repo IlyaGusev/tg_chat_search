@@ -36,7 +36,7 @@ make serve
 python -m chat_search.main
 # or with custom options
 python -m chat_search.main --host=0.0.0.0 --port=8082
-python -m chat_search.main --embeddings_file=my_embeddings.npz --metadata_file=my_meta.jsonl
+python -m chat_search.main --embeddings_file=my_embeddings.npy --metadata_file=my_meta.jsonl
 # or with auto-reload on file changes (for development)
 python -m chat_search.main --reload=True
 ```
@@ -44,7 +44,7 @@ python -m chat_search.main --reload=True
 CLI arguments for `main()`:
 - `--host`: Server host (default: "0.0.0.0")
 - `--port`: Server port (default: 8082)
-- `--embeddings_file`: Path to embeddings NPZ file (default: "all_embeddings.npz")
+- `--embeddings_file`: Path to embeddings NPY file (default: "all_embeddings.npy")
 - `--metadata_file`: Path to metadata JSONL file (default: "all_meta.jsonl")
 - `--db_file`: Path to SQLite database file (default: "queries.db")
 - `--reload`: Enable auto-reload when files change - watches the specific embeddings/metadata files you're using, plus chat_search/*.py and chat_search/static/*.html (requires `watchfiles` package, installed by default) (default: False)
@@ -68,7 +68,7 @@ The system follows a sequential data processing pipeline:
    - Takes thread JSONL and generates embeddings using OpenRouter API
    - Incremental: checks existing embeddings and only processes new threads
    - Outputs:
-     - `*_embeddings.npz`: NumPy array of embeddings
+     - `*_embeddings.npy`: float32 NumPy array of unit-length embeddings
      - `*_meta.jsonl`: Metadata (text and URLs) for each embedding
 
 4. **Query analytics** (`scripts/get_queries.py`)
@@ -113,8 +113,8 @@ The system follows a sequential data processing pipeline:
 ```
 Telegram → download_*.py → messages.jsonl
 messages.jsonl → extract_threads.py → threads.jsonl
-threads.jsonl → generate_embeddings.py → embeddings.npz + meta.jsonl
-embeddings.npz + meta.jsonl → (loaded by main.py) → EmbeddingSearcher
+threads.jsonl → generate_embeddings.py → embeddings.npy + meta.jsonl
+embeddings.npy + meta.jsonl → (loaded by main.py) → EmbeddingSearcher
 User query → /search → EmbeddingSearcher.find_similar() → LLM → Answer
 ```
 
@@ -129,13 +129,13 @@ Required environment variables (set in `.env`):
 
 **Async architecture**: All I/O operations (embedding, LLM calls, search) are async using `asyncio`. Scripts use `fire.Fire()` with async functions.
 
-**Embedding storage**: Uses NumPy `.npz` format for efficient storage and loading of large embedding matrices. Metadata stored separately in JSONL for easy inspection and incremental updates.
+**Embedding storage**: Uses NumPy `.npy` format with float32 unit-length rows. The server memory-maps the file instead of loading it. `find_similar()` relies on unit length and does not normalize. Metadata stored separately in JSONL for easy inspection and incremental updates.
 
 **Incremental processing**: `generate_embeddings.py` tracks processed URLs and only generates embeddings for new threads, allowing efficient updates.
 
 **Russian language**: The system is designed for Russian Telegram channels. The LLM prompt explicitly requests Russian responses.
 
-**Data files location**: Generated data files (`.jsonl`, `.npz`) are stored in the repository root and not tracked in git.
+**Data files location**: Generated data files (`.jsonl`, `.npy`) are stored in the repository root and not tracked in git.
 
 **Type checking**: Project uses strict mypy checking (`--strict --explicit-package-bases`). Type hints are required on all functions.
 

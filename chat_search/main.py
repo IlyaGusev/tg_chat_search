@@ -26,7 +26,7 @@ load_dotenv()
 
 
 class Config:
-    embeddings_file: Path = Path("all_embeddings.npz")
+    embeddings_file: Path = Path("all_embeddings.npy")
     metadata_file: Path = Path("all_meta.jsonl")
     db_file: Path = Path("queries.db")
 
@@ -264,7 +264,7 @@ app.mount("/", StaticFiles(directory="chat_search/static", html=True), name="sta
 def main(
     host: str = "0.0.0.0",
     port: int = 8082,
-    embeddings_file: str = "all_embeddings.npz",
+    embeddings_file: str = "all_embeddings.npy",
     metadata_file: str = "all_meta.jsonl",
     db_file: str = "queries.db",
     reload: bool = False,

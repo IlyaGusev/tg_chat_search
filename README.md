@@ -60,7 +60,7 @@ python -m chat_search.main
 Custom configuration:
 ```bash
 python -m chat_search.main --host=0.0.0.0 --port=8082 \
-  --embeddings_file=my_embeddings.npz \
+  --embeddings_file=my_embeddings.npy \
   --metadata_file=my_meta.jsonl \
   --db_file=queries.db
 ```
@@ -101,7 +101,7 @@ Optional parameters:
 
 Create semantic embeddings for search:
 ```bash
-python scripts/generate_embeddings.py <input_file.jsonl> <output_embeddings.npz> <output_meta.jsonl> --batch_size=32 --nrows=5000
+python scripts/generate_embeddings.py <input_file.jsonl> <output_embeddings.npy> <output_meta.jsonl> --batch_size=32 --nrows=5000
 ```
 
 Optional parameters:
@@ -119,9 +119,9 @@ cat source1_meta.jsonl source2_meta.jsonl > all_meta.jsonl
 
 # Combine embeddings with Python
 python -c "import numpy as np; \
-  e1 = np.load('source1_embeddings.npz')['embeddings']; \
-  e2 = np.load('source2_embeddings.npz')['embeddings']; \
-  np.savez('all_embeddings.npz', embeddings=np.vstack([e1, e2]))"
+  e1 = np.load('source1_embeddings.npy'); \
+  e2 = np.load('source2_embeddings.npy'); \
+  np.save('all_embeddings.npy', np.vstack([e1, e2]))"
 ```
 
 ## API Reference
@@ -209,7 +209,7 @@ Telegram → download_*.py → messages.jsonl
                 ↓
        extract_threads.py → threads.jsonl
                 ↓
-    generate_embeddings.py → embeddings.npz + meta.jsonl
+    generate_embeddings.py → embeddings.npy + meta.jsonl
                 ↓
             main.py (FastAPI) → EmbeddingSearcher
                 ↓
@@ -242,7 +242,7 @@ Telegram → download_*.py → messages.jsonl
 - **Embeddings**: OpenRouter API (google/gemini-embedding-001)
 - **LLM**: OpenRouter API (google/gemini-2.5-flash)
 - **Vector Search**: NumPy cosine similarity
-- **Data Format**: JSONL for metadata, NPZ for embeddings
+- **Data Format**: JSONL for metadata, NPY (float32, unit length) for embeddings
 - **Database**: SQLite for query logging
 - **Telegram API**: Telethon
 
@@ -262,7 +262,7 @@ Telegram → download_*.py → messages.jsonl
 |----------|---------|-------------|
 | `--host` | `0.0.0.0` | Server host |
 | `--port` | `8082` | Server port |
-| `--embeddings_file` | `all_embeddings.npz` | Path to embeddings file |
+| `--embeddings_file` | `all_embeddings.npy` | Path to embeddings file |
 | `--metadata_file` | `all_meta.jsonl` | Path to metadata file |
 | `--db_file` | `queries.db` | Path to SQLite database |
 

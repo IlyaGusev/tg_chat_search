@@ -45,8 +45,7 @@ async def generate_embeddings(
                 item = json.loads(line)
                 existing_urls.update(item["urls"])
                 all_metadata.append(item)
-        with open(output_embeddings_file, "rb") as f:
-            all_embeddings = np.load(f)["embeddings"]
+        all_embeddings = np.load(output_embeddings_file, mmap_mode="r")
         assert len(all_metadata) == len(all_embeddings)
         print(f"Found {len(all_metadata)} threads")
     else:
@@ -86,7 +85,7 @@ async def generate_embeddings(
 
     assert all_embeddings is not None, "No embeddings to save"
     print(f"Saving {len(all_embeddings)} embeddings")
-    np.savez(f"tmp_{output_embeddings_file}", embeddings=all_embeddings)
+    np.save(f"tmp_{output_embeddings_file}", all_embeddings)
     shutil.move(f"tmp_{output_embeddings_file}", output_embeddings_file)
 
     print(f"Saved {len(all_metadata)} items to {output_metadata_file} and {output_embeddings_file}")
